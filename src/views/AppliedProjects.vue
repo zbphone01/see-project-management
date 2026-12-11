@@ -110,7 +110,6 @@
                     </template>
                     <a-menu-item key="download-pdf">下载待审申请书pdf</a-menu-item>
                     <a-menu-item key="download-word">下载待审申请书word</a-menu-item>
-                    <a-menu-item key="download-budget">下载待审预算表</a-menu-item>
                     <a-menu-item key="pending-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="detail">查看详情</a-menu-item>
                   </template>
@@ -119,19 +118,35 @@
                     <a-menu-item key="audit-progress">审核</a-menu-item>
                     <a-menu-item key="view-progress-report">查看本进展报告</a-menu-item>
                     <a-menu-item key="project-detail">查看项目详情</a-menu-item>
-                    <a-menu-item key="download-progress-pdf">下载进展报告pdf</a-menu-item>
+                    <a-menu-item key="download-progress-pdf">下载待审进展报告pdf</a-menu-item>
                     <a-menu-item key="download-progress-word">下载进展报告word</a-menu-item>
                     <a-menu-item key="progress-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="partner-view-progress-report">查看本进展报告</a-menu-item>
                     <a-menu-item key="partner-project-detail">查看详情详情</a-menu-item>
                   </template>
                   <template v-else-if="record.status === '进展已审'">
-                    <a-menu-item key="change-reviewed-project-status">变更项目状态为</a-menu-item>
-                    <a-menu-item key="reject-progress-report">驳回该进展</a-menu-item>
-                    <a-menu-item key="project-detail">查看项目详情</a-menu-item>
+                    <a-menu-item key="reviewed-see-heading" disabled>--SEE--</a-menu-item>
+                    <a-menu-item key="change-reviewed-project-status">忽略OA变更为执行中</a-menu-item>
+                    <a-menu-item key="reject-progress-report">驳回进展</a-menu-item>
                     <a-menu-item key="view-progress-report">查看本进展报告</a-menu-item>
+                    <a-menu-item key="project-detail">查看项目详情</a-menu-item>
+                    <a-menu-item key="reviewed-partner-heading" disabled>--伙伴--</a-menu-item>
+                    <a-menu-item key="partner-view-progress-report">查看本进展报告</a-menu-item>
+                    <a-menu-item key="partner-project-detail">查看项目详情</a-menu-item>
                     <a-menu-item key="download-budget">下载预算表</a-menu-item>
                     <a-menu-item key="upload-budget-scan">上传预算表扫描件</a-menu-item>
+                  </template>
+                  <template v-else-if="record.status === '进展驳回'">
+                    <a-menu-item key="rejected-progress-partner-heading" disabled>--伙伴--</a-menu-item>
+                    <a-menu-item key="edit-rejected-progress">修改本进展</a-menu-item>
+                    <a-menu-item key="abandon-progress">放弃本进展</a-menu-item>
+                    <a-menu-item key="project-detail">查看项目详情</a-menu-item>
+                  </template>
+                  <template v-else-if="record.status === '结项驳回'">
+                    <a-menu-item key="rejected-completion-partner-heading" disabled>--伙伴--</a-menu-item>
+                    <a-menu-item key="edit-rejected-completion">修改本结项</a-menu-item>
+                    <a-menu-item key="project-detail">查看项目详情</a-menu-item>
+                    <a-menu-item key="partner-request-revision"><span style="color: #bfbfbf">*请求修订*</span></a-menu-item>
                   </template>
                   <template v-else-if="record.id === 18 && record.status === '正常结项'">
                     <a-menu-item key="completed-see-heading" disabled>--SEE--</a-menu-item>
@@ -249,7 +264,7 @@ export default {
         projectName: '',
         recruitmentName: ''
       },
-    appliedStatuses: ['草稿', '审核流程中①', '审核流程中③', '审核流程中②', '申请待审', '进展待审', '进展已审', '执行中', '请求修订', '修订中', '正常结项', '异常结项'],
+    appliedStatuses: ['草稿', '审核流程中①', '审核流程中③', '审核流程中②', '申请待审', '进展待审', '进展已审', '进展驳回', '结项驳回', '执行中', '请求修订', '修订中', '正常结项', '异常结项'],
     appliedColumns: [
         { title: '项目名称', dataIndex: 'name', key: 'project', scopedSlots: { customRender: 'project' } },
         { title: '项目类型', dataIndex: 'type', key: 'type', width: 110, align: 'center', scopedSlots: { customRender: 'type' } },
@@ -303,7 +318,9 @@ export default {
         '申请待审': 'pending-review',
         '请求修订': 'pending-review',
         '进展待审': 'pending-review',
-        '进展已审': 'active-approved'
+        '进展已审': 'active-approved',
+        '进展驳回': 'action-rejected',
+        '结项驳回': 'action-rejected'
       }
       return statusRoles[status] || 'neutral'
     },
@@ -332,6 +349,14 @@ export default {
           prepareBudgetContext(route, draft, true, JSON.stringify(draft))
           this.$router.push({ name: 'project-budget-form', params: route.params, query: { ...route.query, budgetType: 'donation' } })
         } catch (error) { this.$message.error('无法读取草稿预算，请检查浏览器存储后重试') }
+        return
+      }
+      if (key === 'edit-rejected-progress') {
+        this.$router.push({ name: 'report-form', params: { id: '7' }, query: { type: 'progress', example: 'P-001006', rejectedExample: '1', draftId: 'p001006-rejected-v1' } })
+        return
+      }
+      if (key === 'edit-rejected-completion') {
+        this.$router.push({ name: 'report-form', params: { id: String(record.id) }, query: { type: 'completion', draftId: 'completion-rejected-1764740216' } })
         return
       }
       if (key === 'partner-view-progress-report') key = 'view-progress-report'
