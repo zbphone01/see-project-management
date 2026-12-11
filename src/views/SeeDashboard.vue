@@ -52,16 +52,10 @@
     </aside>
 
     <FundraisingPlanModal ref="planModal" />
-    <a-modal v-model="agreementScan.visible" title="上传协议扫描件" wrap-class-name="standard-form-modal" :width="550" :mask-closable="false" ok-text="确认" cancel-text="取消" @ok="agreementScan.visible = false">
-      <div class="revision-form">
-        <div class="revision-field"><label>选择文件</label><a-upload :before-upload="selectAgreementScan" :file-list="agreementScan.files" @remove="agreementScan.files = []"><a-button icon="upload">选择文件</a-button></a-upload></div>
-      </div>
-    </a-modal>
     <revision-request-modal ref="revisionModal" @confirm="confirmRevision" />
     <a-modal v-model="dialog.visible" :title="dialog.title" :mask-closable="false" :footer="null" :width="560">
       <div class="see-dialog">
         <time v-if="dialog.date">{{ dialog.date }}</time>
-        <p v-if="dialog.project"><strong>{{ dialog.project }}</strong></p>
         <p>{{ dialog.content }}</p>
         <a-button type="primary" @click="dialog.visible = false">关闭</a-button>
       </div>
@@ -88,11 +82,9 @@ export default {
       { title: '所属部门资助的项目需要申请筹款怎么办？', content: '可从“申请筹款规划”入口了解办理事项，并联系项目负责人确认筹款安排和所需材料。当前页面为前端演示，尚未接入申请业务。' },
       { title: '项目列表为什么看不到驳回的进展或结项？', content: '项目状态与单次进展、结项报告的审核状态可能不同。请进入对应项目详情，查看进展或结项记录及审核意见；具体显示规则以业务系统为准。' }
     ],
-    dialog: { visible: false, title: '', content: '', date: '', project: '' },
-    agreementScan: { visible: false, files: [] }
+    dialog: { visible: false, title: '', content: '', date: '' }
   } },
   methods: {
-    selectAgreementScan (file) { this.agreementScan.files = [file]; return false },
     confirmRevision ({ project, result, remark, operation }) {
       if (!project || project.status !== '请求修订') return
       this.$set(project, 'revisionReview', { result, remark: remark.trim(), operation })
@@ -103,16 +95,8 @@ export default {
       }
       this.$message.success('本地演示：已记录审核结果，未提交服务器')
     },
-    openInformation (title, content, date = '') { this.dialog = { visible: true, title, content, date, project: '' } },
+    openInformation (title, content, date = '') { this.dialog = { visible: true, title, content, date } },
     previewAction (action, project) {
-      if (action === '下载项目资料') {
-        this.$message.info('待开发，下载审核通过的申请书word、pdf和预算表excel的打包文件')
-        return
-      }
-      if (action === '上传协议扫描件') {
-        this.agreementScan = { visible: true, files: [] }
-        return
-      }
       if (action === '申请筹款规划' || action === '募捐申请待审') {
         this.$router.push({ name: 'fundraising-plans', query: { tab: action === '申请筹款规划' ? 'plans' : 'applications' } })
         return
@@ -137,7 +121,7 @@ export default {
         this.$router.push({ name: 'report-detail', params: { id: project.reportId }, query: { mode: 'audit', type: 'progress' } })
         return
       }
-      this.dialog = { visible: true, title: action, project: project ? project.name : '', date: '', content: `“${action}”入口已预留。当前为前端演示，尚未接入对应业务接口，不会提交审批、修改项目或生成业务文件。` }
+      this.$message.info('待后续开发')
     }
   }
 }
@@ -172,13 +156,5 @@ export default {
 .see-row-actions .see-audit { color: #fa8c16; }.see-row-actions .see-audit:hover,.see-row-actions .see-audit:focus { color: #fa8c16; background: #fff7e6; }
 .see-information { overflow-y: auto; }.see-dialog p { line-height: 1.8; overflow-wrap: anywhere; }.see-dialog time { display: block; margin-bottom: 16px; color: #718095; }
 .see-dashboard .status-chip.revision-active { color: #ff4d4f; background: #fff1f0; }
-.revision-form { width: 470px; max-width: 100%; margin: 0 auto; display: grid; gap: 16px; }
-.revision-field { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 18px; align-items: start; }
-.revision-field label { text-align: right; }
-.revision-field >>> .ant-select { width: 100%; }
-.revision-field >>> .ant-select-selection--single { height: 32px; }
-.revision-field >>> .ant-select-selection__rendered { line-height: 30px; }
-.revision-field >>> textarea.ant-input { padding: 4px 11px; line-height: 1.5; }
-.revision-field >>> textarea::placeholder, .revision-field >>> .ant-select-selection__placeholder { color: #5b8ff9; opacity: 1; }
 .revision-readonly { color: #27384e; font-weight: 500; line-height: 1.6; padding-top: 5px; }
 </style>

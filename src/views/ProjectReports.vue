@@ -41,6 +41,7 @@
                 <a-menu-item key="see-heading" disabled>--SEE--</a-menu-item>
                 <a-menu-item key="审核">审核</a-menu-item>
                 <a-menu-item key="see-view-report">查看本报告</a-menu-item>
+                <a-menu-item v-if="['P-001006', 'P-001010'].includes(report.reportCode)" key="下载待审预算表">下载待审预算表</a-menu-item>
                 <a-menu-item key="partner-heading" disabled>--伙伴--</a-menu-item>
                 <a-menu-item key="partner-view-report">查看本报告</a-menu-item>
               </template>
@@ -129,7 +130,7 @@ export default {
     resetFilters () { this.filters = emptyFilters(); this.queryReports() },
     changePage (pagination) { this.page = pagination.pageSize !== this.pageSize ? 1 : pagination.current; this.pageSize = pagination.pageSize },
     showDemo (action, report) {
-      if (report.reportCode === 'P-001015') { this.$message.info('待后续开发'); return }
+      if (action === '下载待审预算表' || report.reportCode === 'P-001015') { this.$message.info('待后续开发'); return }
       if (action === '编辑' && report.freshProgressDraft && ['green-home', 'grass'].includes(report.detailType)) { this.$router.push({ name: 'report-form', params: { id: String(report.projectId) }, query: { type: 'progress', example: report.detailType === 'grass' ? 'P-001009' : 'P-001008', draftId: report.detailType + '-fresh' } }); return }
       const type = report.reportType === '结项报告' || report.reportType === '结项' ? 'completion' : 'progress'
       if (report.reportCode === 'P-001000' && action === 'see-view-report') { this.$router.push({ name: 'report-detail', params: { id: report.reportCode }, query: { type: 'progress', viewer: 'see', reportStatus: 'abandoned' } }); return }

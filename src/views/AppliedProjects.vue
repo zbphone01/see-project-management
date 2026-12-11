@@ -118,7 +118,8 @@
                     <a-menu-item key="view-progress-report">查看本进展报告</a-menu-item>
                     <a-menu-item key="project-detail">查看项目详情</a-menu-item>
                     <a-menu-item key="download-progress-pdf">下载待审进展报告pdf</a-menu-item>
-                    <a-menu-item key="download-progress-word">下载进展报告word</a-menu-item>
+                    <a-menu-item key="download-progress-word">下载待审进展报告word</a-menu-item>
+                    <a-menu-item key="download-budget">下载待审预算表</a-menu-item>
                     <a-menu-item key="progress-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="partner-view-progress-report">查看本进展报告</a-menu-item>
                     <a-menu-item key="partner-project-detail">查看详情详情</a-menu-item>
