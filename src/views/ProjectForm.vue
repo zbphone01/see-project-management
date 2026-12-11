@@ -31,7 +31,7 @@
           <label><review-comment-label overlay-class-name="project-review-comment" :comment="field.readonly ? '' : reviewComment(field.key)">{{ field.label }}</review-comment-label></label>
           <strong v-if="isMonthlyDonation && field.key === 'name'" class="basic-field-value">{{ draft.name || '—' }}</strong>
           <span v-else-if="isDonationProject && !isMonthlyDonation && field.key === 'frameworkAgreementNumber'" class="donation-field-hint">项目审核通过后由SEE填写</span>
-          <div v-else-if="isMonthlyDonation && field.key === 'requested'" class="donation-allocation-prompt"><span v-if="seeAgreementAmounts">{{ money(seeAgreementAmount) }} 元</span><span v-else>金额由SEE在审核前填写</span><a-button v-if="!seeAgreementAmounts && !monthlyAgreementEdit" class="donation-reminder" type="primary" @click="saveAndRemind">保存草稿并提醒SEE填写</a-button></div>
+          <div v-else-if="isMonthlyDonation && field.key === 'requested'" class="donation-allocation-prompt"><span v-if="seeAgreementAmounts">{{ money(seeAgreementAmount) }} 元</span><span v-else>金额由SEE在审核前填写</span><a-button v-if="!seeAgreementAmounts && !monthlyAgreementEdit && !isNewMonthlyDraftExample" class="donation-reminder" type="primary" @click="saveAndRemind">保存草稿并提醒SEE填写</a-button></div>
           <span v-else-if="field.readonly" class="basic-field-value">{{ field.money ? money(draft[field.key]) + ' 元（' + uppercaseMoney(draft[field.key]) + '）' : draft[field.key] || '—' }}</span>
           <a-select dropdown-class-name="standard-edit-dropdown" v-else-if="field.key === 'targets'" v-model="draft.targets" mode="multiple" class="target-select" placeholder="请选择项目目标板块"><a-select-option v-for="option in targetOptions" :key="option">{{ option }}</a-select-option></a-select>
           <a-select dropdown-class-name="standard-edit-dropdown" v-else-if="field.key === 'organization'" v-model="draft.organization" placeholder="请选择执行机构"><a-select-option :value="donationOrganization">{{ donationOrganization }}</a-select-option></a-select>
@@ -95,7 +95,15 @@
       </a-timeline>
     </div></section>
 
-    <footer class="form-footer"><span><a-icon type="info-circle" /> {{ dirty ? '填写内容尚未保存' : draft.savedAt ? '草稿内容已保留' : '请填写项目信息，可随时存为草稿' }}</span><div><a-button @click="goBack">取消</a-button><a-button icon="save" :disabled="uploading > 0" @click="save">存为草稿</a-button><a-button v-if="!waitingForSee" type="primary" :class="{ 'revision-progress-submit': revisionMode === 'with-progress' }" :disabled="uploading > 0" @click="submit">{{ submitLabel }}</a-button></div></footer>
+    <footer class="form-footer">
+      <span><a-icon type="info-circle" /> {{ dirty ? '填写内容尚未保存' : draft.savedAt ? '草稿内容已保留' : '请填写项目信息，可随时存为草稿' }}</span>
+      <div>
+        <a-button @click="goBack">取消</a-button>
+        <a-button v-if="isNewMonthlyDraftExample" type="primary" icon="save" :disabled="uploading > 0" @click="saveAndRemind">保存草稿并提醒SEE填写</a-button>
+        <a-button v-else icon="save" :disabled="uploading > 0" @click="save">存为草稿</a-button>
+        <a-button v-if="!isNewMonthlyDraftExample && !waitingForSee" type="primary" :class="{ 'revision-progress-submit': revisionMode === 'with-progress' }" :disabled="uploading > 0" @click="submit">{{ submitLabel }}</a-button>
+      </div>
+    </footer>
 
     <a-modal v-model="modal.visible" wrap-class-name="standard-form-modal standard-edit-scope standard-edit-modal" :title="modal.title" :width="modal.kind === 'team' || modal.kind === 'organizationMembers' || modal.kind === 'output' || modal.kind === 'activity' || modal.kind === 'stakeholders' || modal.kind === 'monitoring' || modal.kind === 'risks' ? 550 : 620" :mask-closable="false" :keyboard="false" :body-style="{ maxHeight: '65vh', overflowY: 'auto' }">
       <div v-if="modal.kind === 'team' || modal.kind === 'organizationMembers'" class="area-picker team-picker" :class="{ 'organization-member-picker': modal.kind === 'organizationMembers' }"><div v-for="field in modal.fields" :key="field.key" class="area-picker-row"><label :for="'dialog-team-' + field.key">{{ field.label }}</label><a-select dropdown-class-name="standard-edit-dropdown" v-if="field.options" :id="'dialog-team-' + field.key" v-model="modal.value[field.key]" placeholder="请选择"><a-select-option v-for="option in field.options" :key="option">{{ option }}</a-select-option></a-select><a-textarea v-else-if="field.type === 'textarea'" :id="'dialog-team-' + field.key" v-model="modal.value[field.key]" :rows="3" :placeholder="'请填写' + field.label" /><a-input v-else :id="'dialog-team-' + field.key" v-model="modal.value[field.key]" :placeholder="'请填写' + field.label" /></div><p v-if="modal.error" class="form-error" role="alert">{{ modal.error }}</p></div>
@@ -339,7 +347,7 @@ const tableSections = [
 export default {
   name: 'ProjectForm', components: { ProjectBudgetEditor, RichEditor, ReviewCommentLabel, ProjectDateRange, ProjectMonthRange, ProjectThirdParties, ProjectBinaryChoice, ProjectAmountInput },
   data () { return {
-    draft: ((this.$route.query.detailType === 'one-time-donation' && ['10', '19'].includes(this.$route.params.id)) || (this.$route.query.detailType === 'monthly-donation' && ['11', '20'].includes(this.$route.params.id))) ? createOneTimeDonationDraft(this.$route.query.fresh === '1', this.$route.query.detailType, Number(this.$route.params.id)) : this.$route.query.detailType === 'grass' && this.$route.params.id === '9' ? createGrassDraft(this.$route.query.fresh === '1') : this.$route.query.detailType === 'green-home' && this.$route.params.id === '8' ? createGreenHomeDraft(this.$route.query.fresh === '1') : this.$route.query.example === 'filled' && ['3', '5'].includes(this.$route.params.id) ? createDashboardDraft(Number(this.$route.params.id)) : createDraft(Number(this.$route.params.id), this.$route.params.id === '12' && this.$route.query.fresh === '1'), seeAgreementAmounts: null, savedSnapshot: '', errors: [], uploading: 0,
+    draft: ((this.$route.query.detailType === 'one-time-donation' && ['10', '19', '23'].includes(this.$route.params.id)) || (this.$route.query.detailType === 'monthly-donation' && ['11', '20'].includes(this.$route.params.id))) ? createOneTimeDonationDraft(this.$route.query.fresh === '1', this.$route.query.detailType, Number(this.$route.params.id)) : this.$route.query.detailType === 'grass' && this.$route.params.id === '9' ? createGrassDraft(this.$route.query.fresh === '1') : this.$route.query.detailType === 'green-home' && this.$route.params.id === '8' ? createGreenHomeDraft(this.$route.query.fresh === '1') : this.$route.query.example === 'filled' && ['3', '5'].includes(this.$route.params.id) ? createDashboardDraft(Number(this.$route.params.id)) : createDraft(Number(this.$route.params.id), this.$route.params.id === '12' && this.$route.query.fresh === '1'), seeAgreementAmounts: null, savedSnapshot: '', errors: [], uploading: 0,
     donationPlatformOptions,
     tableSections, inheritedFields: [{ key: 'type', label: '项目类型' }, { key: 'strategy', label: '项目策略' }, { key: 'issue', label: '项目议题' }, { key: 'funding', label: '资金来源' }],
     richFields: [{ key: 'overview', label: '项目概述' }, { key: 'background', label: '项目背景' }, { key: 'goal', label: '项目总目标' }],
@@ -392,8 +400,9 @@ export default {
     waitingForSee () { return followsMonthlySeeAgreement(this.$route) && !this.seeAgreementAmounts },
     monthlyAgreementStatus () { return followsMonthlySeeAgreement(this.$route) ? (this.waitingForSee ? '待SEE填写协议金额' : this.draft.budget.editStatus === 'completed' ? '' : '待填写协议金额') : '' },
     isFreshDonation () { return this.isDonationProject && this.$route.query.fresh === '1' },
+    isNewMonthlyDraftExample () { return this.isMonthlyDonation && this.isFreshDonation && !this.monthlyAgreementEdit && isDonationDraftExample(this.$route.params.id, this.$route.query.detailType) },
     isMonthlyDonation () { return this.$route.query.detailType === 'monthly-donation' && ['11', '20'].includes(this.$route.params.id) },
-    isDonationProject () { return this.isMonthlyDonation || (this.$route.query.detailType === 'one-time-donation' && ['10', '19'].includes(this.$route.params.id)) },
+    isDonationProject () { return this.isMonthlyDonation || (this.$route.query.detailType === 'one-time-donation' && ['10', '19', '23'].includes(this.$route.params.id)) },
     donationOrganization () { return this.isMonthlyDonation ? monthlyDonationOrganization : donationOrganization },
     donationBasicFields () { const fields = [
       { key: 'name', label: '项目名称', full: true, required: true, readonly: this.isMonthlyDonation },

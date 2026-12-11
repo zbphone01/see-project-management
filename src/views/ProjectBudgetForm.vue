@@ -43,7 +43,7 @@ import BudgetGeneratedTable from '../components/BudgetGeneratedTable.vue'
 import { executionError, applyReportBudgetChange } from '../utils/report-budget'
 import ProjectBudgetTable, { measureBudgetWidths, measureCharityBudgetWidths } from '../components/ProjectBudgetTable.vue'
 import { money, roundMoney, clone } from '../mock/project-drafts'
-import { budgetStatus, canViewBudget, budgetKey, readBudgetContext, readSavedBudget, readSeeAgreementAmounts, readAgreementExampleAmounts, followsMonthlySeeAgreement, saveBudgetSheet, emptyBudget, validateCost, validatePersonnel, readBudgetWorking, writeBudgetWorking, clearBudgetWorking, buildBudgetRows, normalizeBudget, snapshotBudget } from '../utils/project-budget'
+import { budgetStatus, canViewBudget, budgetKey, readBudgetContext, readSavedBudget, readSeeAgreementAmounts, readAgreementExampleAmounts, followsMonthlySeeAgreement, findFundraisingRevisionProject, saveBudgetSheet, emptyBudget, validateCost, validatePersonnel, readBudgetWorking, writeBudgetWorking, clearBudgetWorking, buildBudgetRows, normalizeBudget, snapshotBudget } from '../utils/project-budget'
 const agreementFields = [
   { key: 'platform', label: '平台激励' },
   { key: 'foundation', label: '基金会激励' },
@@ -66,12 +66,14 @@ export default {
       return this.$route.query.budgetType === 'donation' || ['one-time-donation', 'monthly-donation'].includes(this.$route.query.detailType) ||
         !!(this.context && this.context.donationProject) || this.draft.type === '联合公益' || /^LH-/.test(this.draft.code || '')
     },
-    agreementMode () { return this.draftAgreementExample && this.$route.query.mode === 'agreement' },
+    agreementMode () { return this.$route.query.mode === 'agreement' && (this.draftAgreementExample || !!this.fundraisingRevisionProject) },
     draftAgreementExample () { return isDonationDraftExample(this.$route.params.id, this.$route.query.detailType) && !this.reportMode },
+    fundraisingRevisionProject () { return !this.reportMode && findFundraisingRevisionProject(this.$route) },
+    fundraisingRevisionEdit () { return !!this.fundraisingRevisionProject && !this.agreementMode && this.$route.query.example === 'agreement' },
     agreementCostExample () {
       const finance = this.budget.metadata && this.budget.metadata.charityFinance
-      return this.draftAgreementExample && (this.$route.query.example === 'agreement' ||
-        (followsMonthlySeeAgreement(this.$route) && !!(finance && finance.agreementAmounts)))
+      return this.fundraisingRevisionEdit || (this.draftAgreementExample && (this.$route.query.example === 'agreement' ||
+        (followsMonthlySeeAgreement(this.$route) && !!(finance && finance.agreementAmounts))))
     },
     agreementItemsTotal () {
       if (!this.agreementCostExample || !this.context) return null
@@ -141,7 +143,12 @@ export default {
         this.budget = this.charityEditor ? prepareCharityBudget(budget, this.monthlyAgreement) : budget
         if (followsMonthlySeeAgreement(this.$route) || this.agreementCostExample) {
           const finance = this.budget.metadata.charityFinance
-          const amounts = this.$route.query.example === 'agreement' ? readAgreementExampleAmounts(this.$route) : readSeeAgreementAmounts(this.$route)
+          const amounts = this.draftAgreementExample && this.$route.query.example === 'agreement' ? readAgreementExampleAmounts(this.$route) : readSeeAgreementAmounts(this.$route)
+          if (this.fundraisingRevisionEdit && !amounts) {
+            this.context = null
+            this.loadError = '请先由SEE完成协议金额填写'
+            return
+          }
           if (amounts) this.$set(finance, 'agreementAmounts', { ...amounts })
         }
         if (this.monthlyAgreement) this.budget = prepareCharityBudget(this.budget, true)
@@ -292,6 +299,7 @@ export default {
       try {
         const saved = saveBudgetSheet(this.key, this.budget, this.agreementMode ? this.budget.editStatus : status)
         this.budget = clone(saved); this.snapshot = JSON.stringify(this.budget)
+        if (this.agreementMode && status === 'completed' && this.fundraisingRevisionProject) this.fundraisingRevisionProject.fundraising = '筹款完成'
         this.$message.success(status === 'completed' ? '预算表已完成编辑并保存到当前浏览器' : '预算表已暂存到当前浏览器')
         if (status === 'completed') this.goBack()
       } catch (error) { this.$message.error(error.message && error.message.indexOf('预算') === 0 ? error.message : '保存失败，请保留当前页面后重试') }

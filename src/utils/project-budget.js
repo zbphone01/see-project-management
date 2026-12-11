@@ -1,4 +1,5 @@
 import { isDonationDraftExample } from '../mock/one-time-donation-project-draft'
+import { appliedProjects } from '../mock/projects'
 import { saveReportDraft } from '../mock/report-drafts'
 import { reportExecuted } from './report-budget'
 import { normalizeBudget, snapshotBudget, buildBudgetRows, budgetQuarterTotal, budgetPersonnelAmount } from './project-budget-data'
@@ -13,6 +14,9 @@ export const budgetStatus = budget => budget && budget.editStatus === 'completed
 export const canViewBudget = budget => budgetStatus(budget) !== '待编辑'
 export const rowTotal = budgetQuarterTotal
 export const detailTotal = row => roundMoney(Number(row.price) * Number(row.quantity))
+export function findFundraisingRevisionProject ({ params, query }) {
+  return appliedProjects.find(project => String(project.id) === String(params.id) && project.detailType === query.detailType && project.status === '待筹款修订')
+}
 export function budgetKey (route) {
   const { params, query } = route
   if (query.reportBudget) return ['report', params.id, query.type || 'progress', query.draftId || query.example || 'default'].join(':')
@@ -20,7 +24,7 @@ export function budgetKey (route) {
   const fresh = query.fresh === '1'
   const parts = [params.id, detailType, fresh ? 'fresh' : 'existing', query.example === 'filled' ? 'filled' : 'default']
   if (String(params.id) === '19' && detailType === 'one-time-donation' && fresh) parts.push('v2')
-  if (isDonationDraftExample(params.id, detailType) && query.mode === 'agreement') parts.push('agreement')
+  if (query.mode === 'agreement' && (isDonationDraftExample(params.id, detailType) || findFundraisingRevisionProject(route))) parts.push('agreement')
   if (isDonationDraftExample(params.id, detailType) && query.example === 'agreement') parts[3] = 'agreement'
   return parts.join(':')
 }

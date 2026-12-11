@@ -63,7 +63,7 @@
               </div>
             </template>
             <template slot="status" slot-scope="status, project">
-              <span :class="['status-chip', appliedStatusTone(status)]">{{ status }}</span>
+              <span :class="['status-chip', appliedStatusTone(status, project.fundraising)]">{{ status }}</span>
               <span v-if="project.overdue" class="applied-overdue-label"><a-icon type="exclamation-circle" /> 已逾期</span>
             </template>
             <template slot="type" slot-scope="type">
@@ -86,12 +86,14 @@
                 <a-button class="operation-button">操作 <a-icon type="down" /></a-button>
                 <a-menu slot="overlay" @click="handleProjectAction($event, record)">
                   <template v-if="isDonationDraftExample(record.id, record.detailType)">
-                    <a-menu-item key="draft-see-heading" disabled>--SEE--</a-menu-item>
-                    <a-menu-item key="edit-agreement">填写协议金额</a-menu-item>
+                    <template v-if="record.detailType === 'monthly-donation'">
+                      <a-menu-item key="draft-see-heading" disabled>--SEE--</a-menu-item>
+                      <a-menu-item key="edit-agreement">填写协议金额</a-menu-item>
+                    </template>
                     <a-menu-item key="draft-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="edit-fresh-one-time-donation">编辑（新申请）</a-menu-item>
-                    <a-menu-item v-if="record.detailType === 'one-time-donation'" key="edit-one-time-donation">编辑（填写协议金额前）</a-menu-item>
-                    <a-menu-item key="edit-one-time-donation-agreement">编辑（填写协议金额）</a-menu-item>
+                    <a-menu-item v-if="record.detailType === 'one-time-donation'" key="edit-one-time-donation">编辑（已填写示例）</a-menu-item>
+                    <a-menu-item v-if="record.detailType === 'monthly-donation'" key="edit-one-time-donation-agreement">编辑（填写协议金额）</a-menu-item>
                     <a-menu-item v-if="record.detailType === 'monthly-donation'" key="edit-monthly-budget">填写预算表</a-menu-item>
                   </template>
                   <template v-else-if="[10, 11].includes(record.id)">
@@ -193,10 +195,10 @@
                     <a-menu-item key="partner-adjust-budget">调整预算</a-menu-item>
                     <a-menu-item key="partner-request-revision"><span style="color: #bfbfbf">*请求修订*</span></a-menu-item>
                   </template>
-                  <template v-else-if="['审核流程中①', '审核流程中②', '审核流程中③'].includes(record.status)">
+                  <template v-else-if="['待筹款修订', '审核流程中①', '审核流程中②', '审核流程中③'].includes(record.status)">
                     <a-menu-item key="agreement-see-heading" disabled>--SEE--</a-menu-item>
                     <a-menu-item key="detail">查看详情</a-menu-item>
-                    <a-menu-item key="download-project-files">下载项目资料</a-menu-item>
+                    <a-menu-item v-if="record.status !== '待筹款修订'" key="download-project-files">下载项目资料</a-menu-item>
                     <a-sub-menu key="project-status" title="变更项目状态 ">
                       <template v-if="record.status !== '审核流程中②'">
                         <a-menu-item key="status-application-review">申请待审</a-menu-item>
@@ -207,11 +209,18 @@
                       <a-menu-item v-else key="status-revising">修订中</a-menu-item>
                       <a-menu-item key="status-executing">执行中</a-menu-item>
                     </a-sub-menu>
+                    <a-sub-menu v-if="record.status === '待筹款修订'" key="fundraising-status" title="变更筹款状态 ">
+                      <a-menu-item key="fundraising-active">筹款中</a-menu-item>
+                      <a-menu-item key="fundraising-complete">筹款完成</a-menu-item>
+                    </a-sub-menu>
                     <a-menu-item v-if="record.status === '审核流程中③'" key="upload-agreement-scan">上传协议扫描件</a-menu-item>
                     <a-menu-item key="abnormal-completion"><span style="color: #bfbfbf">*异常结项*</span></a-menu-item>
                     <a-menu-item key="agreement-partner-heading" disabled>--伙伴--</a-menu-item>
-                    <a-menu-item key="partner-detail">查看详情</a-menu-item>
-                    <a-menu-item key="partner-download-project-files">下载项目资料</a-menu-item>
+                    <a-menu-item v-if="record.status === '待筹款修订'" key="edit-fundraising-revision" :disabled="record.fundraising !== '筹款完成'">筹款修订</a-menu-item>
+                    <template v-else>
+                      <a-menu-item key="partner-detail">查看详情</a-menu-item>
+                      <a-menu-item key="partner-download-project-files">下载项目资料</a-menu-item>
+                    </template>
                   </template>
                   <template v-else-if="record.detailType === 'green-home'">
                     <a-menu-item key="edit-green-home">编辑</a-menu-item>
@@ -264,7 +273,7 @@ export default {
         projectName: '',
         recruitmentName: ''
       },
-    appliedStatuses: ['草稿', '审核流程中①', '审核流程中③', '审核流程中②', '申请待审', '进展待审', '进展已审', '进展驳回', '结项驳回', '执行中', '请求修订', '修订中', '正常结项', '异常结项'],
+    appliedStatuses: ['草稿', '待筹款修订', '审核流程中①', '审核流程中③', '审核流程中②', '申请待审', '进展待审', '进展已审', '进展驳回', '结项驳回', '执行中', '请求修订', '修订中', '正常结项', '异常结项'],
     appliedColumns: [
         { title: '项目名称', dataIndex: 'name', key: 'project', scopedSlots: { customRender: 'project' } },
         { title: '项目类型', dataIndex: 'type', key: 'type', width: 110, align: 'center', scopedSlots: { customRender: 'type' } },
@@ -306,7 +315,8 @@ export default {
   },
   methods: {
     statusCount (status) { return this.appliedProjects.filter(project => project.status === status).length },
-    appliedStatusTone (status) {
+    appliedStatusTone (status, fundraising) {
+      if (status === '待筹款修订') return fundraising === '筹款完成' ? 'pending-review' : 'neutral'
       const statusRoles = {
         '审核流程中①': 'neutral',
         '审核流程中③': 'neutral',
@@ -342,7 +352,12 @@ export default {
     exportSelected (type) { this.$message.info(`已选择 ${this.selectedProjectKeys.length} 个项目，准备导出${type}`) },
     isDonationDraftExample,
     handleProjectAction ({ key }, record) {
-      if (key === 'edit-agreement' && isDonationDraftExample(record.id, record.detailType)) {
+      if (record.status === '待筹款修订' && key === 'fundraising-active') {
+        record.fundraising = '筹款中'
+        return
+      }
+      if ((key === 'edit-agreement' && isDonationDraftExample(record.id, record.detailType)) ||
+          (key === 'fundraising-complete' && record.status === '待筹款修订')) {
         const route = { params: { id: String(record.id) }, query: { detailType: record.detailType, mode: 'agreement' } }
         try {
           const draft = loadOneTimeDonationDraft(false, record.detailType, record.id)
@@ -392,8 +407,13 @@ export default {
         } catch (error) { this.$message.error('无法读取草稿预算，请检查浏览器存储后重试') }
         return
       }
-      if (key === 'edit-one-time-donation-agreement' && isDonationDraftExample(record.id, record.detailType)) {
-        this.$router.push({ name: 'project-form', params: { id: String(record.id) }, query: { detailType: record.detailType, example: 'agreement' } })
+      if (key === 'edit-fundraising-revision' || key === 'edit-one-time-donation-agreement') {
+        const query = { detailType: record.detailType, example: 'agreement' }
+        if (key === 'edit-fundraising-revision') {
+          if (record.status !== '待筹款修订' || record.fundraising !== '筹款完成') return
+          query.revisionMode = 'normal'
+        } else if (!isDonationDraftExample(record.id, record.detailType)) return
+        this.$router.push({ name: 'project-form', params: { id: String(record.id) }, query })
         return
       }
       if (key === 'edit-green-home' || key === 'edit-grass' || key === 'edit-one-time-donation') {
