@@ -96,10 +96,6 @@
                     <a-menu-item v-if="record.detailType === 'monthly-donation'" key="edit-one-time-donation-agreement">编辑（填写协议金额）</a-menu-item>
                     <a-menu-item v-if="record.detailType === 'monthly-donation'" key="edit-monthly-budget">填写预算表</a-menu-item>
                   </template>
-                  <template v-else-if="[10, 11].includes(record.id)">
-                    <a-menu-item key="audit">审核</a-menu-item>
-                    <a-menu-item key="detail">查看详情</a-menu-item>
-                  </template>
                   <template v-else-if="record.status === '草稿'">
                     <a-menu-item key="edit-draft">编辑</a-menu-item>
                   </template>
@@ -112,6 +108,7 @@
                     </template>
                     <a-menu-item key="download-pdf">下载待审申请书pdf</a-menu-item>
                     <a-menu-item key="download-word">下载待审申请书word</a-menu-item>
+                    <a-menu-item key="download-budget">下载待审预算表</a-menu-item>
                     <a-menu-item key="pending-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="detail">查看详情</a-menu-item>
                   </template>
@@ -128,15 +125,17 @@
                   </template>
                   <template v-else-if="record.status === '进展已审'">
                     <a-menu-item key="reviewed-see-heading" disabled>--SEE--</a-menu-item>
-                    <a-menu-item key="change-reviewed-project-status">忽略OA变更为执行中</a-menu-item>
-                    <a-menu-item key="reject-progress-report">驳回进展</a-menu-item>
                     <a-menu-item key="view-progress-report">查看本进展报告</a-menu-item>
                     <a-menu-item key="project-detail">查看项目详情</a-menu-item>
+                    <a-menu-item key="download-progress-files">下载进展资料</a-menu-item>
+                    <a-menu-item key="reject-progress-report">驳回进展</a-menu-item>
+                    <a-menu-item key="change-reviewed-project-status">忽略OA变更为执行中</a-menu-item>
                     <a-menu-item key="reviewed-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="partner-view-progress-report">查看本进展报告</a-menu-item>
+                    <a-menu-item key="partner-download-progress-files">下载进展资料</a-menu-item>
+                    <a-menu-item key="upload-budget-scan">上传预算表扫描件</a-menu-item>
                     <a-menu-item key="partner-project-detail">查看项目详情</a-menu-item>
                     <a-menu-item key="download-budget">下载预算表</a-menu-item>
-                    <a-menu-item key="upload-budget-scan">上传预算表扫描件</a-menu-item>
                   </template>
                   <template v-else-if="record.status === '进展驳回'">
                     <a-menu-item key="rejected-progress-partner-heading" disabled>--伙伴--</a-menu-item>
@@ -150,14 +149,15 @@
                     <a-menu-item key="project-detail">查看项目详情</a-menu-item>
                     <a-menu-item key="partner-request-revision"><span style="color: #bfbfbf">*请求修订*</span></a-menu-item>
                   </template>
-                  <template v-else-if="record.id === 18 && record.status === '正常结项'">
+                  <template v-else-if="record.status === '正常结项'">
                     <a-menu-item key="completed-see-heading" disabled>--SEE--</a-menu-item>
                     <a-menu-item key="detail">查看详情</a-menu-item>
-                    <a-menu-item key="view-completion-report">查看结项报告</a-menu-item>
+                    <a-menu-item key="view-reports">查看进展/结项</a-menu-item>
                     <a-menu-item key="completed-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item key="partner-detail">查看详情</a-menu-item>
-                    <a-menu-item key="partner-view-completion-report">查看结项报告</a-menu-item>
+                    <a-menu-item key="partner-view-reports">查看进展/结项</a-menu-item>
                     <a-menu-item key="supplement-completion">补充结项</a-menu-item>
+                    <a-menu-item v-if="record.id === 4" key="history">变更记录</a-menu-item>
                   </template>
                   <template v-else-if="record.status === '异常结项'">
                     <a-menu-item key="project-detail">查看项目详情</a-menu-item>
@@ -188,10 +188,10 @@
                     <a-menu-item key="download-project-files">下载项目资料</a-menu-item>
                     <a-menu-item key="abnormal-completion"><span style="color: #bfbfbf">*异常结项*</span></a-menu-item>
                     <a-menu-item key="executing-partner-heading" disabled>--伙伴--</a-menu-item>
-                    <a-menu-item key="partner-publish-progress">发布进展</a-menu-item>
-                    <a-menu-item key="partner-publish-completion">发布结项</a-menu-item>
                     <a-menu-item key="partner-detail">查看详情</a-menu-item>
                     <a-menu-item key="partner-view-reports">查看进展/结项</a-menu-item>
+                    <a-menu-item key="partner-publish-progress">发布进展</a-menu-item>
+                    <a-menu-item key="partner-publish-completion">发布结项</a-menu-item>
                     <a-menu-item key="partner-adjust-budget">调整预算</a-menu-item>
                     <a-menu-item key="partner-request-revision"><span style="color: #bfbfbf">*请求修订*</span></a-menu-item>
                   </template>
@@ -199,6 +199,7 @@
                     <a-menu-item key="agreement-see-heading" disabled>--SEE--</a-menu-item>
                     <a-menu-item key="detail">查看详情</a-menu-item>
                     <a-menu-item v-if="record.status !== '待筹款修订'" key="download-project-files">下载项目资料</a-menu-item>
+                    <a-menu-item v-if="record.status === '审核流程中③'" key="upload-agreement-scan">上传协议扫描件</a-menu-item>
                     <a-sub-menu key="project-status" title="变更项目状态 ">
                       <template v-if="record.status !== '审核流程中②'">
                         <a-menu-item key="status-application-review">申请待审</a-menu-item>
@@ -213,7 +214,6 @@
                       <a-menu-item key="fundraising-active">筹款中</a-menu-item>
                       <a-menu-item key="fundraising-complete">筹款完成</a-menu-item>
                     </a-sub-menu>
-                    <a-menu-item v-if="record.status === '审核流程中③'" key="upload-agreement-scan">上传协议扫描件</a-menu-item>
                     <a-menu-item key="abnormal-completion"><span style="color: #bfbfbf">*异常结项*</span></a-menu-item>
                     <a-menu-item key="agreement-partner-heading" disabled>--伙伴--</a-menu-item>
                     <a-menu-item v-if="record.status === '待筹款修订'" key="edit-fundraising-revision" :disabled="record.fundraising !== '筹款完成'">筹款修订</a-menu-item>
